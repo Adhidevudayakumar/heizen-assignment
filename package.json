@@ -2,11 +2,13 @@
   "name": "heizen-assignment",
   "private": true,
   "scripts": {
-    "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "db:up": "docker compose up -d postgres",
+    "db:reset": "docker compose down -v",
+    "stack": "docker compose up --build",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "devDependencies": {
     "prettier": "3.9.6",
