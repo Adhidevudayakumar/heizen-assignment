@@ -4,8 +4,8 @@ import { api } from '../api';
 
 const NAV = [
   { to: '/', label: 'Home', hint: 'App overview' },
-  { to: '/grafana', label: 'Grafana', hint: 'Operational dashboards' },
-  { to: '/metabase', label: 'Metabase', hint: 'Self-serve analytics' },
+  { to: '/analytics/grafana', label: 'Grafana', hint: 'Operational dashboards' },
+  { to: '/analytics/metabase', label: 'Metabase', hint: 'Self-serve analytics' },
 ];
 
 export function Layout() {

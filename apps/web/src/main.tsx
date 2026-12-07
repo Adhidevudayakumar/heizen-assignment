@@ -13,8 +13,9 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="grafana" element={<GrafanaPage />} />
-          <Route path="metabase" element={<MetabasePage />} />
+          {/* /analytics/* is the app's own UI; /grafana/* and /metabase/* are the tools themselves (nginx). */}
+          <Route path="analytics/grafana" element={<GrafanaPage />} />
+          <Route path="analytics/metabase" element={<MetabasePage />} />
         </Route>
       </Routes>
     </BrowserRouter>

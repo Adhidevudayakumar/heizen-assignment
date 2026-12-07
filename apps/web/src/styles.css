@@ -78,3 +78,25 @@ td { padding: 8px 4px; border-bottom: 1px solid #f0f1f4; }
   .sidebar { width: auto; }
   .content { padding: 20px 16px; }
 }
+
+/* ---- Embedded analytics (Grafana / Metabase) ------------------------------ */
+.small { font-size: 0.8rem; }
+.row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.toolbar { display: flex; gap: 8px; align-items: center; }
+select, .button {
+  font: inherit; font-size: 0.85rem; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none;
+}
+.button:hover { border-color: var(--accent); }
+
+.embed-page { display: flex; flex-direction: column; height: calc(100vh - 56px); }
+.module-tabs { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+.module-group { display: flex; align-items: center; gap: 6px; }
+.module-name { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tab { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.grafana-frame { flex: 1; min-height: 480px; width: 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.grafana-panel { width: 100%; border: 0; display: block; }
+.embedded-chart { margin-bottom: 16px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; }

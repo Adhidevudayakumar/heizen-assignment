@@ -1,4 +1,4 @@
-// Placeholder — Stage 3 embeds Metabase (served by nginx under /metabase) here.
+// Placeholder — Stage 3 embeds Metabase (served by nginx under /metabase/) here.
 export function MetabasePage() {
   return (
     <>

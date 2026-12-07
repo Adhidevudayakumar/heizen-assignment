@@ -9,6 +9,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': process.env.API_URL ?? 'http://localhost:3000',
+      // Grafana runs in Docker; reach it through the nginx gateway.
+      '/grafana': { target: process.env.GATEWAY_URL ?? 'http://localhost:8080', ws: true },
     },
   },
 });

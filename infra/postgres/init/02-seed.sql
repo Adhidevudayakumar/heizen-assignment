@@ -28,7 +28,7 @@ SELECT
   first_name || ' ' || last_name,
   lower(first_name || '.' || last_name || g) || '@example.com',
   (ARRAY['North','South','East','West'])[1 + floor(random() * 4)::int],
-  now() - make_interval(days => 90 + floor(random() * 180)::int)
+  now() - make_interval(days => 30 + floor(random() * 210)::int)  -- signed up 30-240 days ago
 FROM generate_series(1, 50) AS g
 CROSS JOIN LATERAL (
   SELECT
@@ -36,13 +36,15 @@ CROSS JOIN LATERAL (
     (ARRAY['Kumar','Lopez','Meyer','Nair','Okafor','Park','Quinn','Rossi','Singh','Tanaka'])[1 + floor(random() * 10)::int + 0 * g] AS last_name
 ) AS n;
 
--- 600 orders spread over the last 90 days; most complete, a few pending/cancelled.
+-- 600 orders over the last 90 days (never before the customer signed up);
+-- most complete, a few pending/cancelled.
 INSERT INTO orders (customer_id, status, created_at)
 SELECT
-  1 + floor(random() * 50)::int,
+  c.id,
   (ARRAY['completed','completed','completed','completed','shipped','shipped','pending','cancelled'])[1 + floor(random() * 8)::int],
-  now() - make_interval(secs => random() * 90 * 86400)
-FROM generate_series(1, 600);
+  now() - random() * LEAST(interval '90 days', now() - c.created_at)
+FROM (SELECT 1 + floor(random() * 50)::int AS cid FROM generate_series(1, 600)) AS r
+JOIN customers c ON c.id = r.cid;
 
 -- 1-3 distinct products per order. "0 * o.id" correlates the subquery so it is re-run per order.
 INSERT INTO order_items (order_id, product_id, quantity, unit_price)

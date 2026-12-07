@@ -1,71 +1,69 @@
-# ShopLens — unified app with Grafana, Metabase & MCP
+# ShopLens: unified app with Grafana, Metabase & MCP
 
-A proof of concept: a host application (React + NestJS + Postgres) behind a single
-nginx gateway, into which Grafana and Metabase are integrated as microfrontends and
-whose capabilities are exposed over MCP.
+A proof of concept: an existing application (React + NestJS + Postgres) behind a single
+nginx gateway, into which Grafana and Metabase are integrated as microfrontends, and
+whose capabilities are exposed to AI clients over MCP.
 
-> **Status:** Stage 1 (base app) done. Grafana, Metabase and MCP come next.
-
-## Architecture (current)
+> **Status:** stages 1 (base app) and 2 (Grafana) done. Metabase and MCP next.
+> See the [build roadmap](docs/README.md#build-roadmap).
 
 ```
                  ┌──────────── nginx gateway :8080 ──────────┐
- browser ───────►│ /            → React SPA (static files)    │
-                 │ /api/*       → NestJS api :3000            │
-                 │ /grafana/*   → (stage 2)                   │
-                 │ /metabase/*  → (stage 3)                   │
+ browser ───────►│ /, /analytics/*  → React SPA (host shell)  │
+                 │ /api/*           → NestJS api              │
+                 │ /grafana/*       → Grafana  (embedded)     │
+                 │ /metabase/*      → Metabase (stage 3)      │
                  └────────────────────────────────────────────┘
-                                   │
-                         postgres :5432  db=shop
-                         ├─ role app          (read/write, used by the API)
-                         └─ role analytics_ro (read-only, for BI tools / MCP)
+                     api ──(app, read/write)──► postgres public.*
+                 grafana ──(analytics_ro)─────► postgres analytics.*  (per-module views)
 ```
 
-| Path | What |
-|---|---|
-| `apps/web` | React 19 + Vite + React Router — the host shell (sidebar: Home · Grafana · Metabase) |
-| `apps/api` | NestJS 12 (ESM) + `pg` — REST API under `/api` |
-| `infra/postgres/init` | Schema, deterministic mock data, read-only analytics role (run on first boot) |
-| `infra/nginx/nginx.conf` | Gateway routing — one origin for every component |
-| `docker-compose.yml` | postgres · api · gateway |
+## Quick start
 
-### API
+Prerequisites: Docker Desktop. For local frontend/API development, also Node ≥ 24 and pnpm.
+
+```sh
+pnpm stack                  # = docker compose up --build
+```
+
+| URL | What |
+|---|---|
+| http://localhost:8080 | The app: Home, Grafana, Metabase in one shell |
+| http://localhost:8080/analytics/grafana | Grafana dashboards, embedded, grouped by module |
+| http://localhost:8080/grafana/ | Grafana itself (`admin` / `admin` to edit) |
+| http://localhost:8080/api/health | API health |
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | API on :3000 + web on :5173 with hot reload (keep the Docker stack running for Postgres and Grafana) |
+| `pnpm build` / `pnpm check-types` | Turborepo build / type-check of both apps |
+| `pnpm db:up` | Postgres only |
+| `pnpm db:reset` | Stop everything and wipe the DB. It re-seeds on next start. |
+
+## Repository layout
+
+```
+apps/web                  React 19 + Vite host shell (Grafana embed: src/grafana.ts, components/GrafanaEmbed.tsx)
+apps/api                  NestJS 12 REST API (/api)
+infra/postgres/init       schema · mock data · analytics role · per-module analytics views
+infra/grafana             provisioning (datasource, dashboard loader) + dashboards/<module>/*.json
+infra/nginx/nginx.conf    the gateway
+docs/                     architecture and integration docs
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md): components, routing, data access, decisions, limitations
+- [Analytics modules](docs/analytics-modules.md): how a module ships its own analytics (views + dashboards)
+- [Grafana integration](docs/grafana-integration.md): running, provisioning, embedding, troubleshooting
+
+## API
 
 | Endpoint | Description |
 |---|---|
 | `GET /api/health` | Liveness + DB check |
-| `GET /api/customers` | All customers |
-| `GET /api/products` | All products |
+| `GET /api/customers` · `/api/products` | Lists |
 | `GET /api/orders?limit=20` | Most recent orders with customer |
 | `GET /api/stats/summary?days=30` | Revenue, orders, AOV, active customers, top 5 products |
-
-## Running
-
-Prerequisites: Docker Desktop. For local dev also Node ≥ 24 and pnpm.
-
-**Full stack (Docker):**
-
-```sh
-docker compose up --build        # or: pnpm stack
-# open http://localhost:8080
-```
-
-**Local dev (hot reload):**
-
-```sh
-pnpm install
-pnpm db:up                       # postgres only, on localhost:5432
-pnpm dev                         # api on :3000, web on http://localhost:5173 (proxies /api)
-```
-
-Reset the database (re-runs the seed): `pnpm db:reset`.
-
-## Key decisions so far
-
-- **One origin via nginx path routing.** Every component lives under a path on the same host,
-  so embedded tools share cookies/origin with the host app, with no CORS or third-party-cookie issues.
-- **Schema owned by SQL, not an ORM.** The database is treated as the "existing" app DB;
-  the API uses plain parameterised SQL via `pg`. The BI tools read the same tables.
-- **Read-only `analytics_ro` role.** BI tools and MCP query tools get SELECT-only access.
-- **Deterministic seed** (`setseed`) so dashboards look the same on every fresh boot.
-  Timestamps are relative to `now()`, so the data always covers the last 90 days.

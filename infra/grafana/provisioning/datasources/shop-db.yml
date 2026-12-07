@@ -1,0 +1,20 @@
+# The application's existing Postgres database, read through the read-only
+# `analytics_ro` role, which can only see the `analytics` schema (module views).
+apiVersion: 1
+
+datasources:
+  - name: Shop DB (analytics)
+    uid: shop-db # stable uid, referenced by every dashboard JSON
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: analytics_ro
+    secureJsonData:
+      password: analytics_ro
+    jsonData:
+      database: shop
+      sslmode: disable
+      postgresVersion: 1700
+      timescaledb: false
+    isDefault: true
+    editable: false

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { api, money, type Order, type Summary } from '../api';
+import { GrafanaPanelFrame } from '../components/GrafanaEmbed';
 
 export function HomePage() {
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -39,6 +41,17 @@ export function HomePage() {
             <div className="kpi-value">{k.value}</div>
           </div>
         ))}
+      </section>
+
+      <section className="card embedded-chart">
+        <div className="card-head">
+          <h2>Daily revenue</h2>
+          <Link to="/analytics/grafana?d=orders-overview&from=now-30d" className="muted small">
+            Powered by Grafana · open dashboard →
+          </Link>
+        </div>
+        {/* A single Grafana panel used as a native chart on our own page. */}
+        <GrafanaPanelFrame uid="orders-overview" panelId={5} range={{ from: 'now-30d' }} title="Daily revenue" />
       </section>
 
       <section className="grid-2">

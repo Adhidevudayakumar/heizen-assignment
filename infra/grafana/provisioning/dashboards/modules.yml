@@ -1,0 +1,15 @@
+# Loads every dashboard JSON under /var/lib/grafana/dashboards.
+# Each sub-directory is one app module and becomes a Grafana folder
+# (foldersFromFilesStructure). Dashboards are tagged `module:<name>` so the
+# host app can discover them via /grafana/api/search.
+apiVersion: 1
+
+providers:
+  - name: app-modules
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false # the files in git are the source of truth
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true

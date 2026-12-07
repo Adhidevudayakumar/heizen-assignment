@@ -35,6 +35,37 @@ services:
       timeout: 3s
       retries: 20
 
+  # Grafana, served under /grafana and embedded in the host app.
+  # Stateless: datasource + dashboards are provisioned from ./infra/grafana on boot.
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      # Served behind nginx at http://localhost:8080/grafana/
+      GF_SERVER_ROOT_URL: ${PUBLIC_URL:-http://localhost:8080}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      # Allow the host app to embed Grafana in an iframe.
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      # POC auth: visitors are read-only viewers; admin/admin can edit.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: light
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/grafana/api/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   # nginx: serves the React host app and is the single gateway for every component.
   gateway:
     build:
@@ -44,6 +75,8 @@ services:
       - "8080:80"
     depends_on:
       api:
+        condition: service_healthy
+      grafana:
         condition: service_healthy
 
 volumes:
