@@ -20,11 +20,14 @@ SELECT
   o.id                         AS order_id,
   o.created_at,
   o.status,
+  c.id                         AS customer_id,
+  c.region,
   p.id                         AS product_id,
   p.name                       AS product_name,
   p.category,
   oi.quantity,
   oi.quantity * oi.unit_price  AS revenue
 FROM order_items oi
-JOIN orders o   ON o.id = oi.order_id
-JOIN products p ON p.id = oi.product_id;
+JOIN orders o    ON o.id = oi.order_id
+JOIN customers c ON c.id = o.customer_id
+JOIN products p  ON p.id = oi.product_id;

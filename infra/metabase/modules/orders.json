@@ -1,0 +1,58 @@
+{
+  "module": "orders",
+  "description": "Revenue and order flow, from analytics.orders / analytics.order_lines",
+  "dashboards": [
+    {
+      "key": "orders-explorer",
+      "name": "Orders explorer",
+      "description": "Interactive revenue analysis. Filter by period, region and category.",
+      "parameters": [
+        { "slug": "days", "name": "Last N days", "type": "number/=", "default": [90], "values": [7, 30, 90, 180], "embed": "enabled" },
+        { "slug": "region", "name": "Region", "type": "string/=", "values": ["North", "South", "East", "West"], "embed": "enabled" },
+        { "slug": "category", "name": "Category", "type": "string/=", "values": ["Electronics", "Furniture", "Stationery", "Pantry"], "embed": "enabled" }
+      ],
+      "cards": [
+        {
+          "name": "Revenue", "display": "scalar", "layout": [0, 0, 6, 3], "currency": ["revenue"],
+          "sql": "SELECT COALESCE(SUM(revenue), 0) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]]"
+        },
+        {
+          "name": "Orders", "display": "scalar", "layout": [6, 0, 6, 3],
+          "sql": "SELECT COUNT(DISTINCT order_id) AS orders FROM analytics.order_lines WHERE true [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]]"
+        },
+        {
+          "name": "Units sold", "display": "scalar", "layout": [12, 0, 6, 3],
+          "sql": "SELECT COALESCE(SUM(quantity), 0) AS units FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]]"
+        },
+        {
+          "name": "Cancelled orders", "display": "scalar", "layout": [18, 0, 6, 3],
+          "sql": "SELECT COUNT(DISTINCT order_id) AS cancelled FROM analytics.order_lines WHERE status = 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]]"
+        },
+        {
+          "name": "Revenue by week", "display": "line", "layout": [0, 3, 16, 6], "currency": ["revenue"],
+          "x": ["week"], "y": ["revenue"],
+          "sql": "SELECT date_trunc('week', created_at)::date AS week, SUM(revenue) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]] GROUP BY 1 ORDER BY 1"
+        },
+        {
+          "name": "Orders by status", "display": "pie", "layout": [16, 3, 8, 6],
+          "pie": ["status", "orders"],
+          "sql": "SELECT status, COUNT(DISTINCT order_id) AS orders FROM analytics.order_lines WHERE true [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]] GROUP BY 1 ORDER BY 2 DESC"
+        },
+        {
+          "name": "Revenue by category", "display": "bar", "layout": [0, 9, 12, 6], "currency": ["revenue"],
+          "x": ["category"], "y": ["revenue"],
+          "sql": "SELECT category, SUM(revenue) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]] GROUP BY 1 ORDER BY 2 DESC"
+        },
+        {
+          "name": "Revenue by region", "display": "bar", "layout": [12, 9, 12, 6], "currency": ["revenue"],
+          "x": ["region"], "y": ["revenue"],
+          "sql": "SELECT region, SUM(revenue) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]] GROUP BY 1 ORDER BY 2 DESC"
+        },
+        {
+          "name": "Top products", "display": "table", "layout": [0, 15, 24, 7], "currency": ["revenue"],
+          "sql": "SELECT product_name AS product, category, SUM(quantity) AS units, SUM(revenue) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' [[AND created_at >= now() - make_interval(days => {{days}})]] [[AND region = {{region}}]] [[AND category = {{category}}]] GROUP BY 1, 2 ORDER BY 4 DESC LIMIT 20"
+        }
+      ]
+    }
+  ]
+}

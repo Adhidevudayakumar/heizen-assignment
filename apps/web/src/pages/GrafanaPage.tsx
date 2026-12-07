@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { GrafanaDashboardFrame } from '../components/GrafanaEmbed';
+import { RegionSelect } from '../components/RegionSelect';
 import { listModuleDashboards, openInGrafanaUrl, type GrafanaDashboard } from '../grafana';
 
 const RANGES = [
@@ -32,8 +33,14 @@ export function GrafanaPage() {
 
   const selected = all.find((d) => d.uid === search.get('d')) ?? all[0]!;
   const from = search.get('from') ?? 'now-30d';
+  const region = search.get('region') ?? '';
+  const vars = { region };
   const update = (patch: Record<string, string>) =>
-    setSearch((prev) => ({ ...Object.fromEntries(prev), ...patch }), { replace: true });
+    setSearch((prev) => {
+      const next = { ...Object.fromEntries(prev), ...patch };
+      if (!next.region) delete next.region;
+      return next;
+    }, { replace: true });
 
   return (
     <div className="embed-page">
@@ -43,12 +50,13 @@ export function GrafanaPage() {
           <p className="muted">Grafana · module <strong>{selected.module}</strong></p>
         </div>
         <div className="toolbar">
+          <RegionSelect value={region} onChange={(r) => update({ region: r })} />
           <select value={from} onChange={(e) => update({ from: e.target.value })} aria-label="Time range">
             {RANGES.map((r) => (
               <option key={r.from} value={r.from}>{r.label}</option>
             ))}
           </select>
-          <a className="button" href={openInGrafanaUrl(selected.uid, { from })} target="_blank" rel="noreferrer">
+          <a className="button" href={openInGrafanaUrl(selected.uid, { from }, vars)} target="_blank" rel="noreferrer">
             Open in Grafana ↗
           </a>
         </div>
@@ -71,7 +79,7 @@ export function GrafanaPage() {
         ))}
       </nav>
 
-      <GrafanaDashboardFrame key={`${selected.uid}-${from}`} uid={selected.uid} range={{ from }} title={selected.title} />
+      <GrafanaDashboardFrame uid={selected.uid} range={{ from }} vars={vars} title={selected.title} />
     </div>
   );
 }

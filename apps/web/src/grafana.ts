@@ -46,22 +46,31 @@ export interface TimeRange {
   to?: string;
 }
 
-const params = (extra: Record<string, string | number>, range?: TimeRange) =>
-  new URLSearchParams({
-    orgId: '1',
-    theme: 'light',
-    ...(range ? { from: range.from, to: range.to ?? 'now' } : {}),
-    ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])),
-  }).toString();
+/**
+ * App context passed into dashboards as Grafana template variables
+ * (e.g. { region: 'West' } → var-region=West). Empty values mean "All".
+ */
+export type GrafanaVars = Record<string, string | undefined>;
+
+function params(range?: TimeRange, vars: GrafanaVars = {}, extra: Record<string, string | number> = {}) {
+  const p = new URLSearchParams({ orgId: '1', theme: 'light', refresh: '30s' });
+  if (range) {
+    p.set('from', range.from);
+    p.set('to', range.to ?? 'now');
+  }
+  for (const [k, v] of Object.entries(vars)) if (v) p.set(`var-${k}`, v);
+  for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
+  return p.toString();
+}
 
 /** Full dashboard, kiosk mode = Grafana's own chrome (nav, header) hidden. */
-export const dashboardUrl = (uid: string, range?: TimeRange) =>
-  `${GRAFANA_BASE}/d/${uid}?${params({}, range)}&kiosk`;
+export const dashboardUrl = (uid: string, range?: TimeRange, vars?: GrafanaVars) =>
+  `${GRAFANA_BASE}/d/${uid}?${params(range, vars)}&kiosk`;
 
 /** Single panel, for embedding a chart inside one of our own pages. */
-export const panelUrl = (uid: string, panelId: number, range?: TimeRange) =>
-  `${GRAFANA_BASE}/d-solo/${uid}?${params({ panelId }, range)}`;
+export const panelUrl = (uid: string, panelId: number, range?: TimeRange, vars?: GrafanaVars) =>
+  `${GRAFANA_BASE}/d-solo/${uid}?${params(range, vars, { panelId })}`;
 
 /** Grafana itself, for users who want to explore/edit. */
-export const openInGrafanaUrl = (uid: string, range?: TimeRange) =>
-  `${GRAFANA_BASE}/d/${uid}?${params({}, range)}`;
+export const openInGrafanaUrl = (uid: string, range?: TimeRange, vars?: GrafanaVars) =>
+  `${GRAFANA_BASE}/d/${uid}?${params(range, vars)}`;

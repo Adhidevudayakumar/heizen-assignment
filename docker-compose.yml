@@ -26,6 +26,12 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       DATABASE_URL: postgres://app:app@postgres:5432/shop
+      # Metabase: admin API (server-side only) + the secret used to sign embed tokens.
+      METABASE_URL: http://metabase:3000
+      METABASE_PUBLIC_PATH: /metabase
+      METABASE_ADMIN_EMAIL: &mb_admin_email admin@shoplens.local
+      METABASE_ADMIN_PASSWORD: &mb_admin_password Shoplens-admin-1
+      METABASE_EMBED_SECRET: &mb_secret ${METABASE_EMBED_SECRET:-4f1c2b7e9a0d3c6f8e1b5a7d2c4e6f809a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d}
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,6 +72,54 @@ services:
       timeout: 3s
       retries: 30
 
+  # Metabase, served under /metabase and embedded in the host app via signed (static) embeds.
+  # Its own config lives in the `metabase` database; content is created by metabase-setup.
+  metabase:
+    image: metabase/metabase:v0.65.8
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase
+      MB_DB_PASS: metabase
+      MB_SITE_URL: ${PUBLIC_URL:-http://localhost:8080}/metabase
+      # Shared with the API, which signs embed tokens with it. Never sent to the browser.
+      MB_EMBEDDING_SECRET_KEY: *mb_secret
+      MB_ENABLE_EMBEDDING_STATIC: "true"
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      JAVA_OPTS: -Xmx1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # One-shot: provisions Metabase from infra/metabase/modules/*.json via its REST API
+  # (admin user, DB connection, per-module collections/questions/dashboards). Idempotent.
+  metabase-setup:
+    image: node:24-alpine
+    command: ["node", "/setup/setup.mjs"]
+    environment:
+      MB_URL: http://metabase:3000
+      MB_ADMIN_EMAIL: *mb_admin_email
+      MB_ADMIN_PASSWORD: *mb_admin_password
+      SHOP_DB_HOST: postgres
+      SHOP_DB_NAME: shop
+      SHOP_DB_USER: analytics_ro
+      SHOP_DB_PASSWORD: analytics_ro
+    volumes:
+      - ./infra/metabase:/setup:ro
+    depends_on:
+      metabase:
+        condition: service_healthy
+    restart: "no"
+
   # nginx: serves the React host app and is the single gateway for every component.
   gateway:
     build:
@@ -77,6 +131,8 @@ services:
       api:
         condition: service_healthy
       grafana:
+        condition: service_healthy
+      metabase:
         condition: service_healthy
 
 volumes:

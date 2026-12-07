@@ -11,14 +11,38 @@
     "from": "now-180d",
     "to": "now"
   },
-  "refresh": "",
+  "refresh": "30s",
   "schemaVersion": 39,
   "timezone": "browser",
   "annotations": {
     "list": []
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "shop-db"
+        },
+        "query": "SELECT DISTINCT region FROM analytics.customers ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM analytics.customers ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 1,
+        "sort": 1
+      }
+    ]
   },
   "panels": [
     {
@@ -45,7 +69,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS customers FROM analytics.customers"
+          "rawSql": "SELECT COUNT(*) AS customers FROM analytics.customers WHERE true AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -96,7 +120,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS new_customers FROM analytics.customers WHERE $__timeFilter(signed_up_at)"
+          "rawSql": "SELECT COUNT(*) AS new_customers FROM analytics.customers WHERE $__timeFilter(signed_up_at) AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -147,7 +171,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(AVG(lifetime_value),0) AS ltv FROM analytics.customers"
+          "rawSql": "SELECT COALESCE(AVG(lifetime_value),0) AS ltv FROM analytics.customers WHERE true AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -198,7 +222,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(AVG(order_count),0) AS orders_per_customer FROM analytics.customers"
+          "rawSql": "SELECT COALESCE(AVG(order_count),0) AS orders_per_customer FROM analytics.customers WHERE true AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -250,7 +274,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT $__timeGroupAlias(signed_up_at, '1w', 0), COUNT(*) AS new_customers\nFROM analytics.customers\nWHERE $__timeFilter(signed_up_at)\nGROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT $__timeGroupAlias(signed_up_at, '1w', 0), COUNT(*) AS new_customers\nFROM analytics.customers\nWHERE $__timeFilter(signed_up_at) AND region IN ($region)\nGROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -301,7 +325,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT region, COUNT(*) AS customers FROM analytics.customers GROUP BY 1 ORDER BY 2 DESC"
+          "rawSql": "SELECT region, COUNT(*) AS customers FROM analytics.customers WHERE true AND region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -352,7 +376,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT name AS \"Customer\", region AS \"Region\", order_count AS \"Orders\", lifetime_value AS \"Lifetime value\", last_order_at AS \"Last order\"\nFROM analytics.customers\nORDER BY lifetime_value DESC LIMIT 10"
+          "rawSql": "SELECT name AS \"Customer\", region AS \"Region\", order_count AS \"Orders\", lifetime_value AS \"Lifetime value\", last_order_at AS \"Last order\"\nFROM analytics.customers\nWHERE true AND region IN ($region)\nORDER BY lifetime_value DESC LIMIT 10"
         }
       ],
       "fieldConfig": {

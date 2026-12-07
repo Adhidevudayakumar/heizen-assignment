@@ -96,7 +96,37 @@ select, .button {
 .tab { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
 .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-.grafana-frame { flex: 1; min-height: 480px; width: 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.grafana-panel { width: 100%; border: 0; display: block; }
 .embedded-chart { margin-bottom: 16px; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+/* ---- Navigation sections --------------------------------------------------- */
+.nav-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.nav-section-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.45; padding: 0 10px 2px; }
+
+/* ---- Embedded frames (Grafana + Metabase) --------------------------------- */
+.embed { position: relative; width: 100%; }
+.embed iframe { width: 100%; height: 100%; border: 0; display: block; }
+.embed:not(.fill) { height: 260px; }
+.embed.fill { flex: 1; min-height: 480px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.embed-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; background: var(--surface); }
+
+/* ---- Orders page ------------------------------------------------------------ */
+.charts { margin-bottom: 16px; }
+.orders-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .orders-layout { grid-template-columns: 1fr; } }
+.notice { background: #e3f6ea; color: #17733f; border: 1px solid #bfe5cc; border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; font-size: 0.9rem; }
+a { color: var(--accent); }
+td a { text-decoration: none; }
+td a:hover { text-decoration: underline; }
+
+.order-form { display: flex; flex-direction: column; gap: 10px; }
+.order-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+.order-form .line { display: flex; gap: 6px; }
+.order-form .line select { flex: 1; min-width: 0; }
+.order-form input { width: 64px; font: inherit; font-size: 0.85rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); }
+.form-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+button.primary { font: inherit; font-size: 0.9rem; padding: 8px 14px; border-radius: 6px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+button.primary:disabled, .button:disabled { opacity: 0.6; cursor: default; }
+button.button { cursor: pointer; }
+button.link { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; align-self: flex-start; }
+button.icon { font: inherit; background: none; border: 1px solid var(--border); border-radius: 6px; width: 30px; cursor: pointer; color: var(--muted); }

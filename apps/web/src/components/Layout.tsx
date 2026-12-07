@@ -3,9 +3,21 @@ import { NavLink, Outlet } from 'react-router';
 import { api } from '../api';
 
 const NAV = [
-  { to: '/', label: 'Home', hint: 'App overview' },
-  { to: '/analytics/grafana', label: 'Grafana', hint: 'Operational dashboards' },
-  { to: '/analytics/metabase', label: 'Metabase', hint: 'Self-serve analytics' },
+  {
+    section: 'App',
+    items: [
+      { to: '/', label: 'Home', hint: 'Overview' },
+      { to: '/orders', label: 'Orders', hint: 'Create & track orders' },
+      { to: '/customers', label: 'Customers', hint: 'Customer analytics' },
+    ],
+  },
+  {
+    section: 'Analytics',
+    items: [
+      { to: '/analytics/grafana', label: 'Grafana', hint: 'Operational dashboards' },
+      { to: '/analytics/metabase', label: 'Metabase', hint: 'Interactive analytics' },
+    ],
+  },
 ];
 
 export function Layout() {
@@ -22,11 +34,16 @@ export function Layout() {
           <span className="brand-mark">◆</span> ShopLens
         </div>
         <nav>
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end className="nav-item">
-              <span className="nav-label">{item.label}</span>
-              <span className="nav-hint">{item.hint}</span>
-            </NavLink>
+          {NAV.map(({ section, items }) => (
+            <div key={section} className="nav-section">
+              <span className="nav-section-title">{section}</span>
+              {items.map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.to === '/'} className="nav-item">
+                  <span className="nav-label">{item.label}</span>
+                  <span className="nav-hint">{item.hint}</span>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-footer">

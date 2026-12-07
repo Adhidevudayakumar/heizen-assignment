@@ -11,14 +11,61 @@
     "from": "now-90d",
     "to": "now"
   },
-  "refresh": "",
+  "refresh": "30s",
   "schemaVersion": 39,
   "timezone": "browser",
   "annotations": {
     "list": []
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "shop-db"
+        },
+        "query": "SELECT DISTINCT region FROM analytics.orders ORDER BY 1",
+        "definition": "SELECT DISTINCT region FROM analytics.orders ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 1,
+        "sort": 1
+      },
+      {
+        "name": "category",
+        "label": "Category",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "shop-db"
+        },
+        "query": "SELECT DISTINCT category FROM analytics.order_lines ORDER BY 1",
+        "definition": "SELECT DISTINCT category FROM analytics.order_lines ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 1,
+        "sort": 1
+      }
+    ]
   },
   "panels": [
     {
@@ -45,7 +92,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(SUM(total),0) AS revenue FROM analytics.orders WHERE counts_as_revenue AND $__timeFilter(created_at)"
+          "rawSql": "SELECT COALESCE(SUM(revenue),0) AS revenue FROM analytics.order_lines WHERE status <> 'cancelled' AND $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)"
         }
       ],
       "fieldConfig": {
@@ -96,7 +143,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COUNT(*) AS orders FROM analytics.orders WHERE $__timeFilter(created_at)"
+          "rawSql": "SELECT COUNT(DISTINCT order_id) AS orders FROM analytics.order_lines WHERE $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)"
         }
       ],
       "fieldConfig": {
@@ -147,7 +194,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(AVG(total),0) AS aov FROM analytics.orders WHERE counts_as_revenue AND $__timeFilter(created_at)"
+          "rawSql": "SELECT COALESCE(AVG(total),0) AS aov FROM analytics.orders WHERE counts_as_revenue AND $__timeFilter(created_at) AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -198,7 +245,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT COALESCE(AVG(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END),0) AS rate FROM analytics.orders WHERE $__timeFilter(created_at)"
+          "rawSql": "SELECT COALESCE(AVG(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END),0) AS rate FROM analytics.orders WHERE $__timeFilter(created_at) AND region IN ($region)"
         }
       ],
       "fieldConfig": {
@@ -250,7 +297,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d', 0), SUM(total) AS revenue\nFROM analytics.orders\nWHERE counts_as_revenue AND $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d', 0), SUM(revenue) AS revenue\nFROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)\nGROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -301,7 +348,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT status, COUNT(*) AS orders FROM analytics.orders WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 2 DESC"
+          "rawSql": "SELECT status, COUNT(*) AS orders FROM analytics.orders WHERE $__timeFilter(created_at) AND region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -352,7 +399,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT category, SUM(revenue) AS revenue FROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 2 DESC"
+          "rawSql": "SELECT category, SUM(revenue) AS revenue FROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)\nGROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -399,7 +446,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT region, SUM(total) AS revenue FROM analytics.orders WHERE counts_as_revenue AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 2 DESC"
+          "rawSql": "SELECT region, SUM(revenue) AS revenue FROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)\nGROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
@@ -446,7 +493,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT product_name AS \"Product\", category AS \"Category\", SUM(quantity) AS \"Units\", SUM(revenue) AS \"Revenue\"\nFROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at)\nGROUP BY 1, 2 ORDER BY 4 DESC LIMIT 10"
+          "rawSql": "SELECT product_name AS \"Product\", category AS \"Category\", SUM(quantity) AS \"Units\", SUM(revenue) AS \"Revenue\"\nFROM analytics.order_lines\nWHERE status <> 'cancelled' AND $__timeFilter(created_at) AND region IN ($region) AND category IN ($category)\nGROUP BY 1, 2 ORDER BY 4 DESC LIMIT 10"
         }
       ],
       "fieldConfig": {

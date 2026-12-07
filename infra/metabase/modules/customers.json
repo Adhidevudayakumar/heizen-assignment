@@ -1,0 +1,75 @@
+{
+  "module": "customers",
+  "description": "Customer acquisition and value, from analytics.customers / analytics.order_lines",
+  "dashboards": [
+    {
+      "key": "customers-explorer",
+      "name": "Customers explorer",
+      "description": "Who our customers are and what they are worth. Filter by region.",
+      "parameters": [
+        { "slug": "region", "name": "Region", "type": "string/=", "values": ["North", "South", "East", "West"], "embed": "enabled" }
+      ],
+      "cards": [
+        {
+          "name": "Customers", "display": "scalar", "layout": [0, 0, 8, 3],
+          "sql": "SELECT COUNT(*) AS customers FROM analytics.customers WHERE true [[AND region = {{region}}]]"
+        },
+        {
+          "name": "Avg lifetime value", "display": "scalar", "layout": [8, 0, 8, 3], "currency": ["ltv"],
+          "sql": "SELECT COALESCE(ROUND(AVG(lifetime_value), 2), 0) AS ltv FROM analytics.customers WHERE true [[AND region = {{region}}]]"
+        },
+        {
+          "name": "Avg orders per customer", "display": "scalar", "layout": [16, 0, 8, 3],
+          "sql": "SELECT COALESCE(ROUND(AVG(order_count), 1), 0) AS orders_per_customer FROM analytics.customers WHERE true [[AND region = {{region}}]]"
+        },
+        {
+          "name": "Signups by month", "display": "bar", "layout": [0, 3, 12, 6],
+          "x": ["month"], "y": ["signups"],
+          "sql": "SELECT date_trunc('month', signed_up_at)::date AS month, COUNT(*) AS signups FROM analytics.customers WHERE true [[AND region = {{region}}]] GROUP BY 1 ORDER BY 1"
+        },
+        {
+          "name": "Lifetime value distribution", "display": "bar", "layout": [12, 3, 12, 6],
+          "x": ["ltv_band"], "y": ["customers"],
+          "sql": "SELECT CASE WHEN lifetime_value < 2000 THEN '1. < $2k' WHEN lifetime_value < 4000 THEN '2. $2k-4k' WHEN lifetime_value < 6000 THEN '3. $4k-6k' ELSE '4. $6k+' END AS ltv_band, COUNT(*) AS customers FROM analytics.customers WHERE true [[AND region = {{region}}]] GROUP BY 1 ORDER BY 1"
+        },
+        {
+          "name": "Top customers", "display": "table", "layout": [0, 9, 24, 7], "currency": ["lifetime_value"],
+          "sql": "SELECT customer_id, name, region, order_count, lifetime_value, last_order_at FROM analytics.customers WHERE true [[AND region = {{region}}]] ORDER BY lifetime_value DESC LIMIT 20"
+        }
+      ]
+    },
+    {
+      "key": "customer-360",
+      "name": "Customer 360",
+      "description": "One customer's activity. Embedded on the app's customer page; customer_id is LOCKED in the signed token, so a viewer cannot switch to another customer.",
+      "context": "customer",
+      "parameters": [
+        { "slug": "customer_id", "name": "Customer", "type": "number/=", "embed": "locked" }
+      ],
+      "cards": [
+        {
+          "name": "Lifetime value", "display": "scalar", "layout": [0, 0, 8, 3], "currency": ["ltv"],
+          "sql": "SELECT lifetime_value AS ltv FROM analytics.customers WHERE customer_id = {{customer_id}}"
+        },
+        {
+          "name": "Orders", "display": "scalar", "layout": [8, 0, 8, 3],
+          "sql": "SELECT order_count AS orders FROM analytics.customers WHERE customer_id = {{customer_id}}"
+        },
+        {
+          "name": "Days since last order", "display": "scalar", "layout": [16, 0, 8, 3],
+          "sql": "SELECT COALESCE(EXTRACT(day FROM now() - last_order_at)::int, 0) AS days FROM analytics.customers WHERE customer_id = {{customer_id}}"
+        },
+        {
+          "name": "Spend by week", "display": "bar", "layout": [0, 3, 14, 6], "currency": ["spend"],
+          "x": ["week"], "y": ["spend"],
+          "sql": "SELECT date_trunc('week', created_at)::date AS week, SUM(revenue) AS spend FROM analytics.order_lines WHERE status <> 'cancelled' AND customer_id = {{customer_id}} GROUP BY 1 ORDER BY 1"
+        },
+        {
+          "name": "Spend by category", "display": "pie", "layout": [14, 3, 10, 6],
+          "pie": ["category", "spend"],
+          "sql": "SELECT category, SUM(revenue) AS spend FROM analytics.order_lines WHERE status <> 'cancelled' AND customer_id = {{customer_id}} GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    }
+  ]
+}
