@@ -29,8 +29,8 @@ services:
       # Metabase: admin API (server-side only) + the secret used to sign embed tokens.
       METABASE_URL: http://metabase:3000
       METABASE_PUBLIC_PATH: /metabase
-      METABASE_ADMIN_EMAIL: &mb_admin_email admin@shoplens.local
-      METABASE_ADMIN_PASSWORD: &mb_admin_password Shoplens-admin-1
+      METABASE_ADMIN_EMAIL: &mb_admin_email ${METABASE_ADMIN_EMAIL:-admin@shoplens.local}
+      METABASE_ADMIN_PASSWORD: &mb_admin_password ${METABASE_ADMIN_PASSWORD:-Shoplens-admin-1}
       METABASE_EMBED_SECRET: &mb_secret ${METABASE_EMBED_SECRET:-4f1c2b7e9a0d3c6f8e1b5a7d2c4e6f809a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d}
     depends_on:
       postgres:
@@ -55,7 +55,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_DEFAULT_THEME: light
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
@@ -149,7 +149,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
-      - "8080:80"
+      - "${GATEWAY_PORT:-8080}:80"
     # Only the app API is a hard dependency. Grafana, Metabase and MCP are
     # independent microfrontends/services: if one is down or still booting, the
     # gateway still serves the app and shows a friendly notice in its place.
