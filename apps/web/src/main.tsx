@@ -8,6 +8,7 @@ import { CustomersPage } from './pages/CustomersPage';
 import { CustomerDetailPage } from './pages/CustomerDetailPage';
 import { GrafanaPage } from './pages/GrafanaPage';
 import { MetabasePage } from './pages/MetabasePage';
+import { McpPage } from './pages/McpPage';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
           {/* /analytics/* is the app's own UI; /grafana/* and /metabase/* are the tools themselves (nginx). */}
           <Route path="analytics/grafana" element={<GrafanaPage />} />
           <Route path="analytics/metabase" element={<MetabasePage />} />
+          <Route path="ai" element={<McpPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

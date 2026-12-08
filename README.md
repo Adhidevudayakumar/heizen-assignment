@@ -4,19 +4,12 @@ A proof of concept: an existing application (React + NestJS + Postgres) behind a
 nginx gateway, into which Grafana and Metabase are integrated as microfrontends, and
 whose capabilities are exposed to AI clients over MCP.
 
-> **Status:** stages 1 (base app), 2 (Grafana) and 3 (Metabase + app UX) done. MCP next.
+> **Status:** stages 1 (base app), 2 (Grafana), 3 (Metabase + app UX) and 4 (MCP) done. Wrap-up next.
 > See the [build roadmap](docs/README.md#build-roadmap).
 
-```
-                 ┌──────────── nginx gateway :8080 ──────────┐
- browser ───────►│ /, /analytics/*  → React SPA (host shell)  │
-                 │ /api/*           → NestJS api              │
-                 │ /grafana/*       → Grafana  (embedded)     │
-                 │ /metabase/*      → Metabase (stage 3)      │
-                 └────────────────────────────────────────────┘
-                     api ──(app, read/write)──► postgres public.*
-                 grafana ──(analytics_ro)─────► postgres analytics.*  (per-module views)
-```
+![ShopLens architecture](docs/architecture.svg)
+
+More detail (components, routing, data access, fault isolation, decisions): [docs/architecture.md](docs/architecture.md).
 
 ## Quick start
 
@@ -36,6 +29,8 @@ The **first boot takes about 5 minutes**: Metabase (a JVM app) runs its migratio
 | http://localhost:8080/customers/7 | A customer page with Metabase analytics locked to that customer |
 | http://localhost:8080/analytics/grafana | Grafana dashboards, embedded, grouped by module |
 | http://localhost:8080/analytics/metabase | Metabase dashboards, embedded via signed tokens, grouped by module |
+| http://localhost:8080/ai | The AI assistant page: MCP tools and how to connect a client |
+| http://localhost:8080/mcp | MCP endpoint for AI clients: `claude mcp add --transport http shoplens http://localhost:8080/mcp` |
 | http://localhost:8080/grafana/ | Grafana itself (`admin` / `admin` to edit) |
 | http://localhost:8080/metabase/ | Metabase itself (`admin@shoplens.local` / `Shoplens-admin-1`) |
 | http://localhost:8080/api/health | API health |
@@ -44,8 +39,9 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | API on :3000 + web on :5173 with hot reload (keep the Docker stack running for Postgres, Grafana and Metabase) |
-| `pnpm build` / `pnpm check-types` | Turborepo build / type-check of both apps |
+| `pnpm dev` | API on :3000, web on :5173 and MCP on :3100, with hot reload (keep the Docker stack running for Postgres, Grafana and Metabase) |
+| `pnpm build` / `pnpm check-types` | Turborepo build / type-check of all apps |
+| `pnpm --filter mcp smoke` | End-to-end MCP test: connects as an MCP client and calls every tool |
 | `pnpm db:up` | Postgres only |
 | `pnpm db:reset` | Stop everything and wipe the DB. It re-seeds on next start. |
 
@@ -54,6 +50,7 @@ Other commands:
 ```
 apps/web                  React 19 + Vite host shell (embeds: src/grafana.ts, components/{GrafanaEmbed,MetabaseEmbed}.tsx)
 apps/api                  NestJS 12 REST API (/api): shop module + analytics module (Metabase embed signing)
+apps/mcp                  MCP server (/mcp): tools over the api, analytics views, Grafana and Metabase
 infra/postgres/init       schema · mock data · analytics role · Metabase DB · per-module analytics views
 infra/grafana             provisioning (datasource, dashboard loader) + dashboards/<module>/*.json
 infra/metabase            setup.mjs (API provisioning) + modules/<module>.json
@@ -67,6 +64,7 @@ docs/                     architecture and integration docs
 - [Analytics modules](docs/analytics-modules.md): how a module ships its own analytics (views + dashboards)
 - [Grafana integration](docs/grafana-integration.md): running, provisioning, embedding, troubleshooting
 - [Metabase integration](docs/metabase-integration.md): signed embedding, API provisioning, locked filters, troubleshooting
+- [MCP integration](docs/mcp-integration.md): tools, connecting AI clients, design, guardrails, verification
 
 ## API
 
@@ -86,7 +84,7 @@ docs/                     architecture and integration docs
 
 Analytics read **live views** on the application database: right for a POC, not for large data.
 The `analytics.*` view layer is the seam for scaling, because dashboards depend only on those names:
-1. guardrails on `analytics_ro` (`statement_timeout`, connection limit),
+1. guardrails on `analytics_ro` (`statement_timeout`, connection limit). ✅ Already in place.
 2. a read replica for analytics,
 3. materialized rollups behind the same view names,
 4. a warehouse (ClickHouse, BigQuery and similar) fed by CDC, with the views recreated there.

@@ -99,3 +99,26 @@ export const money = (n: number) =>
 
 export const shortDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// ---- MCP server (served by the mcp service at /mcp, not by the Nest API) ----
+export interface McpTool {
+  name: string;
+  title: string;
+  description: string;
+  group: string;
+  readOnly: boolean;
+}
+export interface McpInfo {
+  name: string;
+  endpoint: string;
+  transport: string;
+  writesEnabled: boolean;
+  tools: McpTool[];
+  resources: string[];
+  prompts: string[];
+}
+export async function mcpInfo(): Promise<McpInfo> {
+  const res = await fetch('/mcp/info');
+  if (!res.ok) throw new Error(`MCP server returned ${res.status}`);
+  return res.json() as Promise<McpInfo>;
+}

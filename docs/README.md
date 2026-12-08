@@ -6,7 +6,7 @@
 | [Analytics modules](analytics-modules.md) | The per-module convention: how an app module ships its own analytics |
 | [Grafana integration](grafana-integration.md) | How Grafana is run, provisioned, embedded and extended |
 | [Metabase integration](metabase-integration.md) | How Metabase is run, provisioned via API, embedded with signed tokens, and scoped per context |
-| MCP integration | _Stage 4_ |
+| [MCP integration](mcp-integration.md) | The MCP server: tools, connecting AI clients, design, guardrails, verification |
 
 ## Build roadmap
 
@@ -17,8 +17,8 @@ The POC is built in stages. Each stage leaves the stack runnable with `docker co
 | 1. Base app | React host shell, NestJS API, Postgres (schema + mock data), nginx gateway | ✅ Done |
 | 2. Grafana | Grafana under `/grafana`, provisioned datasource + per-module dashboards, embedded in the host app (full dashboards + single panel on Home) | ✅ Done |
 | 3. Metabase + app UX | Metabase under `/metabase` with API-signed embeds; Orders/Customers screens with a create-order flow and analytics filtered to the page | ✅ Done |
-| 4. MCP | MCP server exposing app data + analytics (Grafana/Metabase) as tools for AI clients | ⏳ Next |
-| 5. Wrap-up | Final architecture diagram, README polish, demo walkthrough | ⏳ Planned |
+| 4. MCP | MCP server exposing app data + analytics (Grafana/Metabase) as tools for AI clients, plus fault isolation | ✅ Done |
+| 5. Wrap-up | Final architecture diagram, README polish, demo walkthrough | ⏳ Next |
 
 ### Stage 2: what was built
 - `analytics` Postgres schema with one SQL file of views per module (`orders`, `customers`).
@@ -47,3 +47,21 @@ The POC is built in stages. Each stage leaves the stack runnable with `docker co
 **Platform fixes**
 - nginx resolves upstreams per request (Docker DNS), so a recreated container no longer leaves the gateway returning 502.
 - `analytics.order_lines` now carries `customer_id` and `region`.
+
+### Stage 4: what was built
+**MCP server** (`apps/mcp`, served at `/mcp`): see [mcp-integration.md](mcp-integration.md)
+- Streamable HTTP, stateless, official TypeScript SDK. Connect with `claude mcp add --transport http shoplens http://localhost:8080/mcp`.
+- 11 tools in three groups:
+  - **App:** summary, orders, customers, products, and `create_order` (the only write; can be switched off);
+  - **Analytics:** schema and read-only SQL;
+  - **Dashboards:** list Grafana and Metabase dashboards, and read a Grafana panel's or a Metabase dashboard's data with filters.
+- Plus resource `shoplens://analytics/schema` and prompt `business_review`.
+- Thin adapter: writes go through the API, SQL runs as `analytics_ro`, Grafana and Metabase numbers come from their own query paths. Modules are discovered, not hardcoded.
+- Layered SQL guardrails: role scope, read-only, 10 s timeout, a single statement, 500-row cap.
+- App page **AI assistant** (`/ai`): live tool catalogue from `/mcp/info`, connect snippets, example questions.
+- `pnpm --filter mcp smoke`: an end-to-end test with the official MCP client (all tools plus the guardrail rejections).
+
+**Fault isolation** (see [architecture.md](architecture.md#fault-isolation))
+- The gateway depends only on the API. Grafana, Metabase and MCP can be down or booting without blocking the app.
+- Friendly "temporarily unavailable" notice inside iframes, and a JSON 503 for `/api` and `/mcp`, instead of nginx's 502 page.
+- `analytics_ro` role guardrails (`statement_timeout`, read-only default, connection limit) protect the app DB from every analytics consumer.

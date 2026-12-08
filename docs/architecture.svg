@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-mcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9333ea"/>
+    </marker>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .h { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .s { font-size: 12px; fill: #475569; }
+      .route { font-size: 12.5px; fill: #0f172a; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .lbl { font-size: 11px; fill: #475569; }
+      .lbl-mcp { font-size: 11px; fill: #7e22ce; }
+      .edge { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .edge-mcp { stroke: #9333ea; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow-mcp); }
+    </style>
+  </defs>
+
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="30" y="44" class="title">ShopLens: unified app with Grafana, Metabase &amp; MCP</text>
+  <text x="30" y="68" class="s">One origin (http://localhost:8080). Each box is its own container, so a failing tool degrades only its own area.</text>
+
+  <!-- ===== Clients ===== -->
+  <rect x="30" y="150" width="170" height="90" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="115" y="187" class="h" text-anchor="middle">Browser</text>
+  <text x="115" y="207" class="s" text-anchor="middle">people using the app</text>
+
+  <rect x="30" y="415" width="170" height="90" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="115" y="452" class="h" text-anchor="middle">AI client</text>
+  <text x="115" y="472" class="s" text-anchor="middle">Claude, Cursor, any MCP client</text>
+
+  <path d="M200,195 L258,195" class="edge"/>
+  <text x="204" y="186" class="lbl">HTTP</text>
+  <path d="M200,460 L258,460" class="edge-mcp"/>
+  <text x="204" y="451" class="lbl-mcp">MCP</text>
+
+  <!-- ===== Gateway ===== -->
+  <rect x="260" y="95" width="270" height="425" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="395" y="122" class="h" text-anchor="middle">nginx gateway :8080</text>
+  <rect x="275" y="140" width="240" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="285" y="158" class="route">/ /orders /customers</text>
+  <text x="285" y="175" class="route">/analytics/* /ai</text>
+  <rect x="275" y="198" width="240" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="285" y="225" class="route">/api/*</text>
+  <rect x="275" y="278" width="240" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="285" y="305" class="route">/grafana/*</text>
+  <rect x="275" y="358" width="240" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="285" y="377" class="route">/metabase/*</text>
+  <text x="285" y="394" class="lbl">prefix stripped</text>
+  <rect x="275" y="438" width="240" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="285" y="465" class="route">/mcp</text>
+  <text x="395" y="506" class="lbl" text-anchor="middle">friendly 503 if a service is down</text>
+
+  <!-- gateway → services -->
+  <path d="M515,162 L598,140" class="edge"/>
+  <path d="M515,220 L598,220" class="edge"/>
+  <path d="M515,300 L598,300" class="edge"/>
+  <path d="M515,380 L598,380" class="edge"/>
+  <path d="M515,460 L598,460" class="edge"/>
+
+  <!-- ===== Services ===== -->
+  <rect x="600" y="110" width="260" height="60" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="615" y="135" class="h">React SPA (host shell)</text>
+  <text x="615" y="155" class="s">pages + iframes of Grafana / Metabase</text>
+
+  <rect x="600" y="190" width="260" height="60" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="615" y="215" class="h">NestJS API</text>
+  <text x="615" y="235" class="s">shop data, orders, signs Metabase embeds</text>
+
+  <rect x="600" y="270" width="260" height="60" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+  <text x="615" y="295" class="h">Grafana 13</text>
+  <text x="615" y="315" class="s">dashboards provisioned from files</text>
+
+  <rect x="600" y="350" width="260" height="60" rx="10" fill="#eef6fd" stroke="#509ee3" stroke-width="1.5"/>
+  <text x="615" y="375" class="h">Metabase 0.65</text>
+  <text x="615" y="395" class="s">signed embeds · set up by metabase-setup</text>
+
+  <rect x="600" y="430" width="260" height="60" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="615" y="455" class="h">MCP server</text>
+  <text x="615" y="475" class="s">11 tools · stateless Streamable HTTP</text>
+
+  <!-- MCP reuses the existing paths (dashed purple) -->
+  <path d="M860,470 L890,470 L890,240 L862,240" class="edge-mcp"/>
+  <path d="M890,320 L862,320" class="edge-mcp"/>
+  <path d="M890,402 L862,402" class="edge-mcp"/>
+  <text x="755" y="512" class="lbl-mcp" text-anchor="middle">calls the API, Grafana and Metabase query paths</text>
+
+  <!-- ===== Postgres ===== -->
+  <rect x="960" y="95" width="290" height="425" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1105" y="122" class="h" text-anchor="middle">Postgres 17</text>
+
+  <rect x="980" y="145" width="250" height="70" rx="8" fill="#ffffff" stroke="#16a34a"/>
+  <text x="995" y="172" class="h">shop · public.*</text>
+  <text x="995" y="194" class="s">app tables (orders, customers…)</text>
+
+  <rect x="980" y="270" width="250" height="90" rx="8" fill="#ffffff" stroke="#16a34a"/>
+  <text x="995" y="297" class="h">shop · analytics.*</text>
+  <text x="995" y="318" class="s">per-module SQL views</text>
+  <text x="995" y="338" class="s">role analytics_ro: read-only, 10 s</text>
+
+  <rect x="980" y="420" width="250" height="70" rx="8" fill="#ffffff" stroke="#16a34a"/>
+  <text x="995" y="447" class="h">metabase db</text>
+  <text x="995" y="469" class="s">Metabase's own state</text>
+
+  <path d="M1105,270 L1105,217" class="edge"/>
+  <text x="1112" y="248" class="lbl">views over</text>
+
+  <!-- services → database -->
+  <path d="M860,205 L978,180" class="edge"/>
+  <text x="900" y="183" class="lbl">read/write</text>
+  <path d="M860,290 L978,295" class="edge"/>
+  <path d="M860,365 L978,320" class="edge"/>
+  <path d="M860,440 L978,345" class="edge-mcp"/>
+  <text x="905" y="282" class="lbl">read-only</text>
+  <path d="M860,395 L978,445" class="edge"/>
+
+  <!-- ===== How it fits together ===== -->
+  <rect x="30" y="555" width="1220" height="140" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="50" y="585" class="h">End-to-end flow</text>
+  <text x="50" y="610" class="s">1. Create an order (Orders page, or create_order over MCP) → API writes public.orders in one transaction.</text>
+  <text x="50" y="632" class="s">2. analytics.* views read it live (no ETL) → Grafana panels and Metabase embeds show it on their next refresh.</text>
+  <text x="50" y="654" class="s">3. Embeds follow the page context: Orders region → Grafana var-region; customer page → Metabase customer_id locked in a signed token.</text>
+  <text x="50" y="676" class="s">4. An AI client asks via /mcp and gets the same numbers as the charts, plus links back into the app.</text>
+
+  <line x1="900" y1="600" x2="950" y2="600" class="edge"/>
+  <text x="960" y="604" class="s">request / data access</text>
+  <line x1="900" y1="630" x2="950" y2="630" class="edge-mcp"/>
+  <text x="960" y="634" class="s">MCP traffic and the calls it makes</text>
+</svg>

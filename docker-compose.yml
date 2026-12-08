@@ -121,18 +121,40 @@ services:
     restart: "no"
 
   # nginx: serves the React host app and is the single gateway for every component.
+  # MCP server: exposes app + analytics capabilities to AI clients at /mcp.
+  # A thin adapter — writes go through the API, analytics reads use analytics_ro,
+  # Grafana/Metabase data comes from their own query APIs.
+  mcp:
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    environment:
+      API_URL: http://api:3000/api
+      GRAFANA_URL: http://grafana:3000/grafana
+      METABASE_URL: http://metabase:3000
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      ANALYTICS_DATABASE_URL: postgres://analytics_ro:analytics_ro@postgres:5432/shop
+      MCP_ALLOW_WRITES: ${MCP_ALLOW_WRITES:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3100/mcp/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   gateway:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
     ports:
       - "8080:80"
+    # Only the app API is a hard dependency. Grafana, Metabase and MCP are
+    # independent microfrontends/services: if one is down or still booting, the
+    # gateway still serves the app and shows a friendly notice in its place.
     depends_on:
       api:
-        condition: service_healthy
-      grafana:
-        condition: service_healthy
-      metabase:
         condition: service_healthy
 
 volumes:

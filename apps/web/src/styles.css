@@ -130,3 +130,19 @@ button.primary:disabled, .button:disabled { opacity: 0.6; cursor: default; }
 button.button { cursor: pointer; }
 button.link { font: inherit; font-size: 0.85rem; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; align-self: flex-start; }
 button.icon { font: inherit; background: none; border: 1px solid var(--border); border-radius: 6px; width: 30px; cursor: pointer; color: var(--muted); }
+
+/* ---- AI / MCP page ---- */
+.mcp-status { margin-bottom: 16px; }
+.mcp-connect, .examples { margin-bottom: 16px; }
+section.card { margin-bottom: 16px; }
+section.card h2 { font-size: 1rem; margin: 0 0 10px; }
+.snippet { margin-top: 10px; }
+.snippet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.snippet pre { margin: 0; padding: 10px 12px; background: #0f172a; color: #e2e8f0; border-radius: 8px; font-size: 0.8rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+.link-button { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+.examples { margin: 0; padding-left: 18px; line-height: 1.8; }
+.tool-group { margin-bottom: 14px; }
+.tool-group h3 { margin: 0 0 4px; font-weight: 600; }
+.tool-name { width: 240px; vertical-align: top; white-space: nowrap; }
+.badge.write { background: #fdecea; color: #b42318; margin-left: 8px; }
+.dot.inline { display: inline-block; }

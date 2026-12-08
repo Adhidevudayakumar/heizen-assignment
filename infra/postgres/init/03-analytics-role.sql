@@ -15,3 +15,11 @@ GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO analytics_ro;
 
 -- Any view a module adds later is readable automatically.
 ALTER DEFAULT PRIVILEGES IN SCHEMA analytics GRANT SELECT ON TABLES TO analytics_ro;
+
+-- Role-level guardrails, applied to every analytics consumer (Grafana,
+-- Metabase, MCP) no matter what SQL they send: sessions are read-only, a
+-- runaway query is cancelled after 10s, and the role cannot exhaust the
+-- app's connection pool.
+ALTER ROLE analytics_ro CONNECTION LIMIT 40;
+ALTER ROLE analytics_ro SET default_transaction_read_only = on;
+ALTER ROLE analytics_ro SET statement_timeout = '10s';

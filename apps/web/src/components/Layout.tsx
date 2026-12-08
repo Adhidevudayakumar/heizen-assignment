@@ -18,6 +18,10 @@ const NAV = [
       { to: '/analytics/metabase', label: 'Metabase', hint: 'Interactive analytics' },
     ],
   },
+  {
+    section: 'AI',
+    items: [{ to: '/ai', label: 'AI assistant', hint: 'MCP server & tools' }],
+  },
 ];
 
 export function Layout() {
